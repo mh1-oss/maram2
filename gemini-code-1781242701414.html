@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>معركة مرام: طور التضاريس اللانهائية 👑🌸</title>
+    <style>
+        :root {
+            --tekken-yellow: #f1c40f;
+            --pink-main: #ff527b;
+            --pink-light: #ff7597;
+            --magic-blue: #00f3ff;
+            --bg-dark: #0a0a12;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #12000a;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #game-container {
+            position: relative;
+            width: 100%;
+            max-width: 450px;
+            height: 100%;
+            background: linear-gradient(180deg, #ffafbd 0%, #ffc3a0 50%, #fff0f3 100%);
+            overflow: hidden;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* واجهة الأزرار اللمسية - طراز الكيم بوي (مطابق تماماً لـ image_a3b6fa.png) */
+        .ui-overlay {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            padding: 10px 10px calc(15px + env(safe-area-inset-bottom)) 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        .dpad-container {
+            position: relative;
+            width: 130px;
+            height: 130px;
+            pointer-events: auto;
+        }
+
+        .dpad-btn {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.4);
+            backdrop-filter: blur(5px);
+            border: 2px solid rgba(255, 255, 255, 0.7);
+            color: #333;
+            width: 42px;
+            height: 42px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+        }
+
+        .dpad-btn:active { background: #ff527b; color: white; border-color: white; }
+        
+        #btnUp    { top: 0; left: 44px; border-radius: 8px 8px 0 0; }
+        #btnDown  { bottom: 0; left: 44px; border-radius: 0 0 8px 8px; }
+        #btnLeft  { top: 44px; left: 0; border-radius: 8px 0 0 8px; }
+        #btnRight { top: 44px; right: 0; border-radius: 0 8px 8px 0; }
+
+        .action-container {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            pointer-events: auto;
+            margin-bottom: 10px;
+        }
+
+        .action-btn {
+            background: rgba(255, 255, 255, 0.4);
+            backdrop-filter: blur(8px);
+            border: 2px solid rgba(255, 255, 255, 0.7);
+            color: white;
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            font-size: 1.2rem;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 5px 10px rgba(0,0,0,0.15);
+        }
+
+        .action-btn:active { transform: scale(0.9); background: white; color: black; }
+
+        .btn-x { background: #2ecc71; border-color: #27ae60; } /* صد */
+        .btn-y { background: #00f3ff; border-color: #00a8ff; } /* طاقة */
+        .btn-a { background: #ff758c; border-color: #ff527b; } /* لكم */
+        .btn-b { background: #f39c12; border-color: #d35400; } /* رفس */
+
+        .overlay-screen {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(24, 0, 15, 0.96);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 30px;
+            z-index: 10;
+        }
+
+        .hidden { display: none !important; }
+
+        .start-btn {
+            background: linear-gradient(135deg, #ff007f, #ff527b);
+            color: white;
+            border: none;
+            padding: 15px 45px;
+            font-size: 1.15rem;
+            font-weight: bold;
+            border-radius: 35px;
+            cursor: pointer;
+            box-shadow: 0 6px 20px rgba(255, 0, 127, 0.35);
+            margin-top: 25px;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        <canvas id="tekkenCanvas"></canvas>
+
+        <!-- شاشة البداية -->
+        <div id="screen-intro" class="overlay-screen">
+            <span style="font-size: 4rem;">👸⛰️💖</span>
+            <h2 style="color: #ff527b; margin: 15px 0; font-size: 1.5rem;">يا هلا بعيون مرام اللطيفة 🌸</h2>
+            <p style="font-size: 0.95rem; color: #ccc; line-height: 1.7; max-width: 340px;">
+                تم تصليح وتكبير الماب! هسة الأرضية صارت **تضاريس حقيقية متموجة تصعد وتنزل**، والماب صار يمشى وياج لشرق وغرب الحلبة. الوحوش راح ينزلون كبالج مباشرةً، والزعيم الضخم بانتظارج!
+            </p>
+            <button class="start-btn" onclick="activateFight()">بلشي المغامرة الخلابة 💕</button>
+        </div>
+
+        <!-- شاشة الخسارة -->
+        <div id="screen-lose" class="overlay-screen hidden">
+            <span style="font-size: 3.5rem;">🛎️💥</span>
+            <h2 style="color: #e74c3c; margin: 15px 0;">فدوة الج يا غالية!</h2>
+            <p style="color: #ccc; font-size: 0.95rem; max-width: 320px; line-height: 1.6;">
+                الزعيم استغل قوة تضاريس التلال المتموجة، بس هسة تكدرين تعيدين الجولة وتستخدمين زر الصد (🛡️) علمود تفشلين كل هجماته!
+            </p>
+            <button class="start-btn" style="background:#e74c3c; color:white;" onclick="restartFight()">انهضي وجربي جولة ثانية 🔄</button>
+        </div>
+
+        <!-- شاشة الفوز النهائي -->
+        <div id="screen-win" class="overlay-screen hidden">
+            <span style="font-size: 4.5rem; text-shadow: 0 0 30px var(--pink-main);">🏆👑💝</span>
+            <h1 style="color: var(--tekken-yellow); margin: 10px 0; font-size: 1.9rem;">عفية بملكة كلبي وبطلتي! 🎉</h1>
+            <div style="font-size: 1.05rem; color: #eee; line-height: 1.7; max-width: 340px;">
+                <p>تخطيتي كل تلال ومنحدرات الماب المفتوح، وفجرتي الزعيم الضخم بقلب الحب العملاق، وطردتي كامل الضوجة!</p>
+                <p style="color: var(--pink-main); font-weight: bold; font-size: 1.15rem; margin-top: 15px;">انتي الفائزة دائماً بكل جولات حياتي، وطالما هالابتسامة منورة وجهج، دنيتنا تظل دافية. أحبج هواية 🧱💞</p>
+            </div>
+            <button class="start-btn" onclick="alert('ملكة الروح الفائزة دايماً! 🥰🏆');">تسلّم الكأس الماسي 💎</button>
+        </div>
+
+        <!-- واجهة الأزرار اللمسية (طراز الكيم بوي مطابق لـ image_a3b6fa.png) -->
+        <div class="ui-overlay">
+            <div class="dpad-container">
+                <button class="dpad-btn" id="btnUp">⬆️</button>
+                <button class="dpad-btn" id="btnLeft">◀</button>
+                <button class="dpad-btn" id="btnRight">▶</button>
+                <button class="dpad-btn" id="btnDown">⬇️</button>
+            </div>
+
+            <div class="action-container">
+                <button class="action-btn btn-y" id="btnMagic">⚡</button>
+                <button class="action-btn btn-x" id="btnBlock">🛡️</button>
+                <button class="action-btn btn-b" id="btnKick">🩰</button>
+                <button class="action-btn btn-a" id="btnPunch">🥊</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        function playSound(freq, duration, type='triangle') {
+            try {
+                let osc = audioCtx.createOscillator();
+                let gain = audioCtx.createGain();
+                osc.type = type; osc.frequency.value = freq;
+                gain.gain.setValueAtTime(0.04, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+                osc.connect(gain); gain.connect(audioCtx.destination);
+                osc.start(); osc.stop(audioCtx.currentTime + duration);
+            } catch(e){}
+        }
+
+        const canvas = document.getElementById('tekkenCanvas');
+        const ctx = canvas.getContext('2d');
+
+        let isFighting = false;
+        let maram, enemies = [], particles = [], projectiles = [], gameFrame = 0;
+        let enemyIndex = 0, bossSpawned = false, totalEnemiesCount = 3, shakeFrame = 0;
+        
+        // متغيرات الكاميرا والماب المفتوح الأوسع اللانهائي
+        let cameraX = 0;
+        let virtualMapWidth = 2000; // حجم الماب صار عريض جداً (2000 بكسل) علمود تركض وترجع براحتها
+
+        let move = { left: false, right: false, block: false };
+        let isChargingMagic = false, magicChargeValue = 0;
+
+        function resizeCanvas() {
+            canvas.width = document.getElementById('game-container').clientWidth;
+            canvas.height = document.getElementById('game-container').clientHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+
+        // دالة حساب ارتفاع تضاريس الأرض المتموجة (Sine Wave Terrain) حسب موقع X بالماب
+        function getTerrainHeight(x) {
+            let baseGround = canvas.height - 240; // الارتفاع الأساسي للأرض
+            // تموجات جبلية طبيعية تصعد وتنزل بنعومة حقيقية
+            return baseGround + Math.sin(x * 0.015) * 35 + Math.cos(x * 0.007) * 20;
+        }
+
+        setupTouch('btnLeft', 'left'); setupTouch('btnRight', 'right');
+        setupTouch('btnBlock', 'block');
+        
+        function setupTouch(id, dir) {
+            const btn = document.getElementById(id);
+            btn.addEventListener('touchstart', (e) => { e.preventDefault(); move[dir] = true; if(dir==='block') maram.state = 'block'; });
+            btn.addEventListener('touchend', () => { move[dir] = false; if(dir==='block') maram.state = 'idle'; });
+            btn.addEventListener('mousedown', () => { move[dir] = true; if(dir==='block') maram.state = 'block'; });
+            btn.addEventListener('mouseup', () => { move[dir] = false; if(dir==='block') maram.state = 'idle'; });
+        }
+
+        document.getElementById('btnUp').addEventListener('touchstart', (e) => { e.preventDefault(); triggerJump(); });
+        document.getElementById('btnUp').addEventListener('mousedown', triggerJump);
+        document.getElementById('btnDown').addEventListener('touchstart', (e) => { e.preventDefault(); triggerFastFall(); });
+        document.getElementById('btnDown').addEventListener('mousedown', triggerFastFall);
+
+        document.getElementById('btnPunch').addEventListener('touchstart', (e) => { e.preventDefault(); triggerPunch(); });
+        document.getElementById('btnPunch').addEventListener('mousedown', triggerPunch);
+        document.getElementById('btnKick').addEventListener('touchstart', (e) => { e.preventDefault(); triggerKick(); });
+        document.getElementById('btnKick').addEventListener('mousedown', triggerKick);
+
+        const magicBtn = document.getElementById('btnMagic');
+        magicBtn.addEventListener('touchstart', (e) => { e.preventDefault(); startChargingMagic(); });
+        magicBtn.addEventListener('mousedown', startChargingMagic);
+        magicBtn.addEventListener('touchend', (e) => { e.preventDefault(); releaseMagicBlast(); });
+        magicBtn.addEventListener('mouseup', releaseMagicBlast);
+
+        function initSetup() {
+            resizeCanvas();
+            gameFrame = 0; particles = []; projectiles = []; enemies = [];
+            isChargingMagic = false; magicChargeValue = 0;
+            enemyIndex = 0; bossSpawned = false; shakeFrame = 0;
+            cameraX = 0;
+
+            // إعداد مرام الافتراضي
+            maram = {
+                x: 100, y: 0, w: 50, h: 95,
+                vy: 0, gravity: 0.4, isGrounded: false,
+                hp: 100, maxHp: 100, mp: 30, maxMp: 100,
+                state: 'idle', stateTimer: 0, speed: 3.6
+            };
+            maram.y = getTerrainHeight(maram.x) - maram.h;
+
+            // توليد الأعداء بمسافات قريبة داخل نطاق رؤية الكاميرا والماب علمود تلاقيهم فوراً!
+            for (let i = 0; i < totalEnemiesCount; i++) {
+                let spawnX = 320 + (i * 280); // رسبون الأعداء متتاليين وقريبين كبال العين
+                enemies.push({
+                    id: i, isBoss: false,
+                    x: spawnX, y: 0, w: 55, h: 105,
+                    vy: 0, gravity: 0.4, isGrounded: false,
+                    hp: 85, maxHp: 85, speed: 1.5, damage: 5,
+                    state: 'idle', stateTimer: 0, cooldown: 0, chargeValue: 0, isCharging: false
+                });
+                enemies[i].y = getTerrainHeight(enemies[i].x) - enemies[i].h;
+            }
+        }
+
+        function spawnGiantBoss() {
+            bossSpawned = true; shakeFrame = 30;
+            playSound(100, 0.5, 'sawtooth');
+            
+            // رسبون الزعيم الضخم أمام الكاميرا الحالية مباشرةً
+            let bossX = cameraX + canvas.width + 60;
+            enemies.push({
+                id: 99, isBoss: true,
+                x: bossX, y: 0, w: 90, h: 160,
+                vy: 0, gravity: 0.4, isGrounded: false,
+                hp: 250, maxHp: 250, speed: 1.2, damage: 12,
+                state: 'idle', stateTimer: 0, cooldown: 0, chargeValue: 0, isCharging: false
+            });
+            enemies[enemies.length - 1].y = getTerrainHeight(bossX) - 160;
+            enemyIndex = enemies.length - 1;
+        }
+
+        function activateFight() {
+            document.getElementById('screen-intro').classList.add('hidden');
+            document.getElementById('screen-lose').classList.add('hidden');
+            document.getElementById('screen-win').classList.add('hidden');
+            isFighting = true;
+            playSound(523, 0.2, 'sine');
+        }
+
+        function restartFight() { initSetup(); activateFight(); }
+
+        function triggerJump() {
+            if (maram.isGrounded && maram.state !== 'charge' && maram.state !== 'block') {
+                maram.vy = -9.5; maram.isGrounded = false;
+                playSound(440, 0.1, 'triangle');
+            }
+        }
+
+        function triggerFastFall() {
+            if (!maram.isGrounded) { maram.vy = 7.0; playSound(250, 0.08, 'triangle'); }
+        }
+
+        function triggerPunch() {
+            if (maram.state !== 'idle' || isChargingMagic) return;
+            maram.state = 'punch'; maram.stateTimer = 12;
+            checkCloseHit(10, '#ff527b');
+        }
+
+        function triggerKick() {
+            if (maram.state !== 'idle' || isChargingMagic) return;
+            maram.state = 'kick'; maram.stateTimer = 14;
+            checkCloseHit(16, '#ff7597', true);
+        }
+
+        function checkCloseHit(damageValue, color, shouldPush = false) {
+            let currentEnemy = enemies[enemyIndex];
+            if (currentEnemy && currentEnemy.hp > 0) {
+                let dist = Math.abs(currentEnemy.x - (maram.x + maram.w));
+                if (dist < 60 && Math.abs(maram.y - currentEnemy.y) < 70) {
+                    currentEnemy.hp = Math.max(0, currentEnemy.hp - damageValue);
+                    currentEnemy.state = 'hit'; currentEnemy.stateTimer = 10;
+                    if (shouldPush) currentEnemy.x += currentEnemy.isBoss ? 20 : 40;
+                    createSparks(currentEnemy.x - cameraX + 10, currentEnemy.y + 35, color, 12);
+                    playSound(240, 0.12, 'sawtooth');
+                }
+            }
+        }
+
+        function startChargingMagic() {
+            if (maram.state !== 'idle' || maram.mp < 15) return;
+            isChargingMagic = true; maram.state = 'charge';
+            playSound(300, 0.1, 'sine');
+        }
+
+        function releaseMagicBlast() {
+            if (!isChargingMagic) return;
+            isChargingMagic = false; maram.state = 'magic'; maram.stateTimer = 18;
+
+            let chargeRatio = magicChargeValue / 55;
+            if (chargeRatio < 0.2) chargeRatio = 0.2;
+            if (chargeRatio > 1.0) chargeRatio = 1.0;
+
+            let spentMp = maram.mp * chargeRatio;
+            maram.mp = Math.max(0, maram.mp - spentMp);
+
+            projectiles.push({
+                x: maram.x + maram.w, y: maram.y + 40, vx: 6.0, vy: 0,
+                radius: 14 + (chargeRatio * 24), damage: 25 + (chargeRatio * 45), isMaram: true, color: '#ff007f'
+            });
+
+            magicChargeValue = 0;
+            playSound(600, 0.3, 'sine');
+        }
+
+        function createSparks(x, y, color, count = 12) {
+            for(let i=0; i<count; i++) {
+                particles.push({
+                    x: x, y: y, vx: (Math.random() * 8 - 4), vy: (Math.random() * 8 - 5),
+                    size: Math.random() * 4 + 2, color: color, alpha: 1
+                });
+            }
+        }
+
+        function mainLoop() {
+            gameFrame++;
+            let offsetX = 0, offsetY = 0;
+            if (shakeFrame > 0) { shakeFrame--; offsetX = (Math.random() * 8 - 4); offsetY = (Math.random() * 8 - 4); }
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.save(); ctx.translate(offsetX, offsetY);
+
+            // 1. تطبيق جاذبية وحركة مرام على التضاريس المتموجة
+            maram.vy += maram.gravity; maram.y += maram.vy;
+            let maramFloorY = getTerrainHeight(maram.x) - maram.h;
+            if (maram.y >= maramFloorY) {
+                maram.y = maramFloorY; maram.vy = 0; maram.isGrounded = true;
+            }
+
+            if (isFighting && !isChargingMagic && gameFrame % 4 === 0) {
+                maram.mp = Math.min(maram.maxMp, maram.mp + 0.6);
+            }
+
+            if (isChargingMagic) {
+                magicChargeValue = Math.min(55, magicChargeValue + 1);
+                maram.mp = Math.max(0, maram.mp - 0.5);
+                if (gameFrame % 5 === 0) playSound(340 + (magicChargeValue * 5), 0.05, 'sine');
+                if (maram.mp <= 2) releaseMagicBlast();
+            }
+
+            // حركة مرام وتحديث الكاميرا المتحركة (Side Scrolling)
+            if (maram.state !== 'block') {
+                if (move.left && maram.x > 10) maram.x -= maram.speed;
+                if (move.right && maram.x < virtualMapWidth - maram.w) maram.x += maram.speed;
+            }
+
+            // الكاميرا تتبع حركة مرام بسلاسة بالوسط وتمنع الحصر
+            cameraX = maram.x - canvas.width / 2 + maram.w / 2;
+            if (cameraX < 0) cameraX = 0;
+            if (cameraX > virtualMapWidth - canvas.width) cameraX = virtualMapWidth - canvas.width;
+
+            if (maram.state !== 'idle' && maram.state !== 'charge' && maram.state !== 'block') {
+                maram.stateTimer--; if (maram.stateTimer <= 0) maram.state = 'idle';
+            }
+
+            // 2. تحديث حركة وحوش غزو الملل المتتابعين ذكياً عبر التضاريس
+            let currentEnemy = enemies[enemyIndex];
+            if (isFighting && currentEnemy) {
+                if (currentEnemy.hp <= 0) {
+                    if (enemyIndex < enemies.length - 1) { enemyIndex++; playSound(350, 0.15, 'sine'); }
+                    else if (!bossSpawned) { spawnGiantBoss(); }
+                    else { isFighting = false; document.getElementById('screen-win').classList.remove('hidden'); }
+                }
+
+                // تطبيق جاذبية وحركة الوحش النشط على التضاريس المتموجة
+                currentEnemy.vy += currentEnemy.gravity; currentEnemy.y += currentEnemy.vy;
+                let enemyFloorY = getTerrainHeight(currentEnemy.x) - currentEnemy.h;
+                if (currentEnemy.y >= enemyFloorY) {
+                    currentEnemy.y = enemyFloorY; currentEnemy.vy = 0; currentEnemy.isGrounded = true;
+                }
+
+                // ملاحقة مرام بذكاء صعوداً ونزولاً عبر التضاريس والتلال
+                let dist = Math.abs(currentEnemy.x - (maram.x + maram.w));
+                if (currentEnemy.hp > 0 && currentEnemy.x > cameraX - 50 && currentEnemy.x < cameraX + canvas.width + 100) {
+                    
+                    // الوحش يقمز لتفادي قلب الحب
+                    projectiles.forEach(proj => {
+                        if (proj.isMaram && Math.abs(proj.x - currentEnemy.x) < 90 && currentEnemy.isGrounded && Math.random() < 0.12) {
+                            currentEnemy.vy = currentEnemy.isBoss ? -6.5 : -8.0; currentEnemy.isGrounded = false;
+                        }
+                    });
+
+                    if (currentEnemy.state === 'idle' && !currentEnemy.isCharging) {
+                        if (dist > 160 && Math.random() < 0.015) {
+                            currentEnemy.isCharging = true; currentEnemy.chargeValue = 0; currentEnemy.state = 'charge';
+                        } else if (currentEnemy.x > maram.x + maram.w + 10) {
+                            currentEnemy.x -= currentEnemy.speed;
+                        } else if (currentEnemy.x < maram.x - currentEnemy.w - 10) {
+                            currentEnemy.x += currentEnemy.speed;
+                        } else {
+                            // الاشتباك القريب المباشر
+                            currentEnemy.cooldown++;
+                            let gap = currentEnemy.isBoss ? 28 : 42;
+                            if (currentEnemy.cooldown > gap) {
+                                currentEnemy.cooldown = 0;
+                                let isPunch = Math.random() > 0.4;
+                                currentEnemy.state = isPunch ? 'punch' : 'kick'; currentEnemy.stateTimer = 15;
+
+                                if (maram.state === 'block') {
+                                    createSparks(maram.x - cameraX + maram.w - 5, maram.y + 35, '#2ecc71', 8); playSound(400, 0.05, 'sine');
+                                } else {
+                                    maram.hp = Math.max(0, maram.hp - (isPunch ? currentEnemy.damage : currentEnemy.damage * 1.4));
+                                    maram.state = 'hit'; maram.stateTimer = 12;
+                                    maram.x = Math.max(10, maram.x - (currentEnemy.isBoss ? 50 : 25));
+                                    createSparks(maram.x - cameraX + maram.w - 5, maram.y + 35, '#ff527b', 16); playSound(120, 0.22, 'sawtooth');
+                                }
+                            }
+                        }
+                    } else if (currentEnemy.isCharging) {
+                        currentEnemy.chargeValue += 1;
+                        let maxCharge = currentEnemy.isBoss ? 35 : 45;
+                        if (currentEnemy.chargeValue >= maxCharge) {
+                            currentEnemy.isCharging = false; currentEnemy.state = 'attack'; currentEnemy.stateTimer = 15;
+                            let targetY = maram.y + 40;
+                            let currentY = currentEnemy.isBoss ? currentEnemy.y + 60 : currentEnemy.y + 40;
+                            let angleY = (targetY - currentY) / 60;
+
+                            projectiles.push({
+                                x: currentEnemy.x - 5, y: currentY, vx: -5.0, vy: angleY,
+                                radius: currentEnemy.isBoss ? 18 : 10, damage: currentEnemy.damage * 2.2, isMaram: false, color: '#9b59b6'
+                            });
+                            playSound(150, 0.22, 'sawtooth');
+                        }
+                    } else {
+                        currentEnemy.stateTimer--; if (currentEnemy.stateTimer <= 0) { currentEnemy.state = 'idle'; currentEnemy.isCharging = false; }
+                    }
+                }
+            }
+
+            // تحديث المقذوفات السحرية
+            for (let i = projectiles.length - 1; i >= 0; i--) {
+                let p = projectiles[i]; p.x += p.vx; p.y += p.vy;
+
+                ctx.save(); ctx.shadowBlur = 20; ctx.shadowColor = p.color; ctx.fillStyle = p.color;
+                // رسم المقذوف بالنسبة لإحداثيات الكاميرا الحالية
+                let renderProjX = p.x - cameraX;
+                if (p.isMaram) {
+                    let hSize = p.radius + Math.sin(gameFrame * 0.4) * 2;
+                    ctx.font = `${hSize * 1.6}px Arial`; ctx.textAlign = "center"; ctx.fillText("💖", renderProjX, p.y + (hSize/2));
+                } else {
+                    ctx.beginPath(); ctx.arc(renderProjX, p.y, p.radius + Math.sin(gameFrame * 0.3) * 2, 0, Math.PI * 2); ctx.fill();
+                    ctx.fillStyle = '#fff'; ctx.font = "11px Arial"; ctx.textAlign = "center"; ctx.fillText("👾", renderProjX, p.y + 4);
+                }
+                ctx.restore();
+
+                if (p.isMaram && currentEnemy) {
+                    if (currentEnemy.hp > 0 && p.x + p.radius >= currentEnemy.x && p.x - p.radius <= currentEnemy.x + currentEnemy.w && p.y >= currentEnemy.y && p.y <= currentEnemy.y + currentEnemy.h) {
+                        currentEnemy.hp = Math.max(0, currentEnemy.hp - p.damage);
+                        currentEnemy.state = 'hit'; currentEnemy.stateTimer = 14;
+                        createSparks(currentEnemy.x - cameraX + 15, currentEnemy.y + 40, '#ff007f', 22); projectiles.splice(i, 1); playSound(280, 0.2, 'sawtooth');
+                    }
+                    if (p.x > cameraX + canvas.width + 50) projectiles.splice(i, 1); continue;
+                }
+
+                if (!p.isMaram && p.x - p.radius <= maram.x + maram.w && p.x + p.radius >= maram.x && p.y >= maram.y && p.y <= maram.y + maram.h) {
+                    if (maram.state === 'block') {
+                        createSparks(maram.x - cameraX + maram.w - 5, maram.y + 35, '#2ecc71', 15); projectiles.splice(i, 1); playSound(400, 0.06, 'sine');
+                    } else {
+                        maram.hp = Math.max(0, maram.hp - p.damage); maram.state = 'hit'; maram.stateTimer = 12;
+                        createSparks(maram.x - cameraX + maram.w - 10, maram.y + 35, '#9b59b6', 15); projectiles.splice(i, 1); playSound(110, 0.25, 'sawtooth');
+                    }
+                    continue;
+                }
+                if (p.x < cameraX - 50 || p.x > cameraX + canvas.width + 50) projectiles.splice(i, 1);
+            }
+
+            if (isFighting && maram.hp <= 0) { isFighting = false; document.getElementById('screen-lose').classList.remove('hidden'); }
+
+            // 🏔️ رندرة ورسم التضاريس الجبلية المتموجة (Sine Terrain Canvas Vector Drawing)
+            ctx.fillStyle = '#ffccd5';
+            ctx.beginPath();
+            ctx.moveTo(0, canvas.height);
+            // رسم خط متموج متصل يغطي عرض المتصفح بناء على موقع الكاميرا الحالي
+            for (let screenX = 0; renderX = screenX + cameraX, screenX <= canvas.width; screenX += 4) {
+                let terrainY = getTerrainHeight(renderX);
+                ctx.lineTo(screenX, terrainY);
+            }
+            ctx.lineTo(canvas.width, canvas.height);
+            ctx.closePath(); ctx.fill();
+
+            // رسم خط نيون وردي مشع فوق حافة التضاريس المتموجة
+            ctx.save(); ctx.shadowBlur = 12; ctx.shadowColor = '#ff527b'; ctx.strokeStyle = '#ff527b'; ctx.lineWidth = 4;
+            ctx.beginPath();
+            for (let screenX = 0; renderX = screenX + cameraX, screenX <= canvas.width; screenX += 4) {
+                let terrainY = getTerrainHeight(renderX);
+                if (screenX === 0) ctx.moveTo(screenX, terrainY); else ctx.lineTo(screenX, terrainY);
+            }
+            ctx.stroke(); ctx.restore();
+
+            // رسم قلوب طائرة بالخلفية
+            for (let i = 0; i < 10; i++) {
+                let heartX = (i * 65) % canvas.width; let heartY = (i * 95 + gameFrame * 0.7) % (canvas.height - 200);
+                ctx.fillStyle = "rgba(255, 82, 123, 0.15)"; ctx.font = "12px Arial"; ctx.fillText("💖", heartX, heartY);
+            }
+
+            // رندرة واجهة الـ HUD العلوية
+            ctx.fillStyle = 'rgba(0,0,0,0.15)'; ctx.fillRect(15, 25, 140, 16);
+            ctx.fillStyle = '#ff527b'; ctx.fillRect(15, 25, (maram.hp / maram.maxHp) * 140, 16);
+            ctx.fillStyle = 'rgba(0,0,0,0.15)'; ctx.fillRect(15, 44, 140, 6);
+            ctx.fillStyle = '#00f3ff'; ctx.fillRect(15, 44, (maram.mp / maram.maxMp) * 140, 6);
+            ctx.fillStyle = '#fff'; ctx.font = "bold 11px Arial"; ctx.fillText("مرام 👑", 20, 37);
+
+            ctx.fillStyle = '#ff527b'; ctx.font = "bold 13px Tahoma"; ctx.textAlign = "center";
+            if (bossSpawned) ctx.fillText(`👹 الزعيم الضخم!`, canvas.width / 2, 38);
+            else ctx.fillText(`الوجبة المتتابعة: ${enemyIndex + 1} / ${totalEnemiesCount}`, canvas.width / 2, 38);
+
+            if (bossSpawned && currentEnemy && currentEnemy.isBoss) {
+                ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.fillRect(canvas.width - 155, 25, 140, 16);
+                ctx.fillStyle = '#4a148c'; ctx.fillRect(canvas.width - 155, 25, (currentEnemy.hp / currentEnemy.maxHp) * 140, 16);
+                ctx.fillStyle = '#fff'; ctx.font = "bold 10px Arial"; ctx.textAlign = "right"; ctx.fillText("الـزعـيـم 👾", canvas.width - 20, 37);
+            } else if (currentEnemy) {
+                ctx.fillStyle = 'rgba(0,0,0,0.15)'; ctx.fillRect(canvas.width - 155, 25, 140, 16);
+                ctx.fillStyle = '#6c5ce7'; ctx.fillRect(canvas.width - 155, 25, (currentEnemy.hp / currentEnemy.maxHp) * 140, 16);
+                ctx.fillStyle = '#fff'; ctx.font = "bold 10px Arial"; ctx.textAlign = "right"; ctx.fillText(`وحش الملل`, canvas.width - 20, 37);
+            }
+
+            // 👸 رسم مرام بالنسبة لإحداثيات الكاميرا
+            let renderMaramX = maram.x - cameraX;
+            ctx.save(); let maramBob = maram.isGrounded ? Math.sin(gameFrame * 0.15) * 2 : 0; ctx.translate(renderMaramX, maram.y + maramBob);
+
+            if (maram.state === 'block') {
+                ctx.save(); ctx.shadowBlur = 20; ctx.shadowColor = '#2ecc71'; ctx.strokeStyle = 'rgba(46, 204, 113, 0.6)'; ctx.lineWidth = 4;
+                ctx.beginPath(); ctx.arc(maram.w/2, maram.h/2 + 5, 50, 0, Math.PI*2); ctx.stroke(); ctx.restore();
+            }
+
+            if (maram.state === 'charge') {
+                ctx.save(); ctx.shadowBlur = 25; ctx.shadowColor = '#ff007f'; ctx.strokeStyle = 'rgba(255, 0, 127, 0.6)'; ctx.lineWidth = 4; ctx.strokeRect(2, 2, maram.w - 4, maram.h); ctx.restore();
+                let chargingHeartRadius = 8 + (magicChargeValue / 55) * 18; ctx.font = `${chargingHeartRadius * 1.8}px Arial`; ctx.textAlign = "center"; ctx.fillText("💖", maram.w + 12, 42);
+            }
+
+            ctx.fillStyle = maram.state === 'hit' ? '#e74c3c' : '#ff7597'; ctx.beginPath(); ctx.moveTo(10, 40); ctx.lineTo(40, 40); ctx.lineTo(45, 95); ctx.lineTo(5, 95); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = '#5c3a21'; ctx.fillRect(8, 5, 30, 50);
+            ctx.fillStyle = '#ffe0bd'; ctx.beginPath(); ctx.arc(25, 20, 14, 0, Math.PI*2); ctx.fill();
+            ctx.fillStyle = '#222'; ctx.fillRect(28, 16, 2, 3); ctx.fillRect(36, 16, 2, 3);
+            ctx.fillStyle = '#ff527b'; ctx.fillRect(31, 26, 4, 2);
+            ctx.fillStyle = '#ffbe0b'; ctx.beginPath(); ctx.moveTo(16, 6); ctx.lineTo(18, -6); ctx.lineTo(25, 1); ctx.lineTo(32, -6); ctx.lineTo(34, 6); ctx.closePath(); ctx.fill();
+
+            ctx.fillStyle = '#ffe0bd';
+            if (maram.state === 'punch') {
+                ctx.fillStyle = '#ff527b'; ctx.beginPath(); ctx.arc(60, 48, 8, 0, Math.PI*2); ctx.fill();
+                ctx.fillStyle = '#ffe0bd'; ctx.fillRect(30, 44, 25, 8);
+            } else if (maram.state === 'kick') {
+                ctx.fillStyle = '#ff527b'; ctx.save(); ctx.translate(35, 75); ctx.rotate(-Math.PI/3); ctx.fillRect(0, 0, 32, 12); ctx.restore();
+            } else if (maram.state === 'block') {
+                ctx.fillRect(35, 20, 10, 22); ctx.fillStyle = '#ff527b'; ctx.fillRect(35, 15, 10, 6);
+            } else { ctx.fillRect(32, 36, 9, 18); }
+            ctx.restore();
+
+            // 👾 رسم الوحش أو الزعيم الضخم بالنسبة للكاميرا
+            if (currentEnemy && currentEnemy.hp > 0) {
+                let renderEnemyX = currentEnemy.x - cameraX;
+                ctx.save(); let enemyBob = currentEnemy.isGrounded ? Math.sin(gameFrame * 0.12 + currentEnemy.id) * 3 : 0; ctx.translate(renderEnemyX, currentEnemy.y + enemyBob);
+
+                if (currentEnemy.state === 'charge') {
+                    ctx.save(); ctx.shadowBlur = 15; ctx.shadowColor = '#9b59b6';
+                    ctx.fillStyle = '#9b59b6'; ctx.beginPath(); ctx.arc(-15, currentEnemy.isBoss ? 60 : 42, currentEnemy.isBoss ? 24 : 12, 0, Math.PI*2); ctx.fill(); ctx.restore();
+                }
+
+                ctx.fillStyle = currentEnemy.state === 'hit' ? '#fff' : (currentEnemy.isBoss ? '#2a085c' : '#8e44ad');
+                ctx.beginPath(); ctx.roundRect(5, 15, currentEnemy.w - 10, currentEnemy.h - 15, currentEnemy.isBoss ? 28 : 18); ctx.fill();
+                ctx.fillRect(currentEnemy.w/3, 0, 6, 20); ctx.fillRect((currentEnemy.w/3)*2, 0, 6, 20);
+
+                ctx.fillStyle = currentEnemy.isBoss ? '#ff0000' : '#ff2e63'; let eyeSize = currentEnemy.isBoss ? 10 : 6;
+                ctx.beginPath(); ctx.arc(currentEnemy.w/3 + 3, currentEnemy.isBoss ? 45 : 35, eyeSize, 0, Math.PI*2); ctx.arc((currentEnemy.w/3)*2 - 3, currentEnemy.isBoss ? 45 : 35, eyeSize, 0, Math.PI*2); ctx.fill();
+
+                if (currentEnemy.state === 'attack') { ctx.fillStyle = '#ff2e63'; ctx.fillRect(-22, currentEnemy.isBoss ? 55 : 45, 30, 15); }
+                else if (currentEnemy.state === 'kick') { ctx.fillStyle = '#ff2e63'; ctx.save(); ctx.translate(15, currentEnemy.h - 30); ctx.rotate(Math.PI/3); ctx.fillRect(0, 0, currentEnemy.isBoss ? 45 : 28, 14); ctx.restore(); }
+                
+                ctx.fillStyle = 'rgba(0,0,0,0.12)'; ctx.fillRect(5, -12, currentEnemy.w - 10, 5);
+                ctx.fillStyle = '#ff527b'; ctx.fillRect(5, -12, (currentEnemy.hp / currentEnemy.maxHp) * (currentEnemy.w - 10), 5);
+                ctx.restore();
+            }
+
+            // رندرة الشرارات
+            for(let i = particles.length - 1; i >= 0; i--) {
+                let p = particles[i]; p.x += p.vx; p.y += p.vy; p.alpha -= 0.04;
+                if(p.alpha <= 0) { particles.splice(i, 1); continue; }
+                ctx.save(); ctx.globalAlpha = p.alpha; ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI*2); ctx.fill(); ctx.restore();
+            }
+
+            ctx.restore(); requestAnimationFrame(mainLoop);
+        }
+
+        initSetup(); requestAnimationFrame(mainLoop);
+    </script>
+</body>
+</html>
